@@ -1,0 +1,508 @@
+\chapter{Ruler and compass algorithms}
+\label{sec:rulerandcompasqs}
+%
+
+\begin{figure}[ht]
+\begin{center}
+\includegraphics[width=1.5in]{images/plato.jpeg}
+\caption*{\small ``Geometry is knowledge of the eternally existent… it compels the soul to look upwards, and leads us away from the world of appearance to the vision of truth.'' \\ ``Let no one ignorant of geometry enter here'' -- Plato}
+\end{center}
+\end{figure}
+
+
+\begin{figure}[ht]
+\centerline{\includegraphics[width=2.0in]{images/straight.jpg}\includegraphics[width=2.0in]{images/compass.jpg}}
+\caption{Ruler and compass. We will assume that the ruler is unmarked, and lengths can only be measured by adjusting the width of the compass.}
+\label{fig:rulercompass}
+\end{figure}
+
+Our endeavour so far has been to define numbers, and operations on them, in a representation independent manner. Let us now consider a specific computational model -- \href{https://en.wikipedia.org/wiki/Straightedge\_and\_compass\_construction}{straightedge and compass constructions} introduced by the ancient Greeks -- and examine whether the abstract operations we have defined above can be translated in to definite constructible procedures, or {\em algorithms}. Most of the geometric constructions  date back to  \href{https://en.wikipedia.org/wiki/Euclid\%27s\_Elements}{Euclid's books of Elements} from around 300 BCE. We will often -- by force of habit -- refer to them as {\em ruler and compass constructions} but with the understanding that the ruler has no markings for length measurements, and can only be used to draw straight edges. See Figure \ref{fig:rulercompass}. 
+
+Let us first consider some basic constructions. In what follows, the correctness of the constructions will often rely on the basic geometric properties of similar triangles. A reader may revise them from \href{https://en.wikipedia.org/wiki/Triangle}{here} and \href{https://en.wikipedia.org/wiki/Similarity\_(geometry)}{here}.
+
+\section{Constructing a line perpendicular to a given line  passing through a point}
+\label{sec:perp}
+\begin{figure}
+\begin{center}
+\begin{tikzpicture}[scale=1.2]
+
+% Draw circles
+\draw(0,0) circle (1);
+\draw (-1,0) circle (2);
+\draw (1,0) circle (2);
+
+% Draw horizontal line l
+\draw[-] (-3.2,0) -- (3.2,0) node[right] {$\ell$};
+
+% Draw vertical line through intersection
+\draw[-] (0,-2.5) -- (0,2.5);
+
+% Points A, x, B,a,b
+\fill (-1,0) circle (2pt);
+\fill (0,0) circle (2pt);
+\fill (1,0) circle (2pt);
+\fill (0,-1.72) circle (2pt);
+\fill (0,1.72) circle (2pt);
+
+% Labels (slightly below the line)
+\node[below=4pt,left=1pt] at (-1,0) {$A$};
+\node[below=4pt,right=1pt] at (0,0) {$x$};
+\node[below=4pt,right=1pt] at (1,0) {$B$};
+\node[above=4pt,right=0pt] at (0,1.8) {$a$};
+\node[below=4pt,right=0pt] at (0,-1.8) {$b$};
+\node[above=1pt] at (0.5,0) {$r$};
+
+\end{tikzpicture}
+\end{center}
+\caption{Constructing a line perpendicular to a given line  passing through a point}
+\label{fig:perp}
+\end{figure}
+
+Given a straight line $\ell$, and a point $x$ on it, let us consider the problem of constructing a line perpendicular to $\ell$ and passing through $x$. We give a construction  in Algorithm \ref{algo:perp}  (See Figure \ref{fig:perp}).
+\begin{algorithm}
+\begin{algorithmic}[1]
+\Procedure{Perpendicular}{$x,\ell$}
+\State $c = CIRCLE(x,r)$, where $r$ is a random length
+\State $(A,B) = c \cap \ell$  
+\State $c_A = CIRCLE(A,2r)$
+\State $c_B = CIRCLE(B,2r)$
+\State $(a,b) = c_A \cap c_B$
+\State $result = LINE(a,b)$
+\EndProcedure
+\end{algorithmic}
+\caption{Constructing a line perpendicular to a given line  passing through a point}
+\label{algo:perp}
+\end{algorithm}
+
+We have described the algorithmic procedure using some standard primitives. $c = CIRCLE(x,r)$ denotes the construction of a circle $c$  centred at $x$ of radius $r$. $A$ and $B$ are the intersection points of $c$ with $\ell$, denoted in the algorithm as $(A,B) = c \cap \ell$. Similarly, $c_A$ and $c_B$ are circles of radius $2r$ centred at $A$ and $B$ respectively, and $a$ and $b$ are the intersection points of $c_A$ and $c_B$. $LINE(a,b)$ joins $a$ and $b$ and is the $result$.
+
+\begin{exercise}
+\begin{enumerate}
+\item Convince yourself that the above construction is correct. Use properties of similar triangles.
+\item Argue that $LINE(a,b)$ is also the perpendicular bisector of $AB$.
+\end{enumerate}
+\end{exercise}
+
+\section{Constructing a line parallel to a given line  passing through a point}
+\label{sec:parallel}
+Given a line $\ell$, and an arbitrary point $x$, consider the problem of construction of a line parallel to $\ell$ passing through $x$. We give a construction  in Algorithm \ref{algo:parallel}  (See Figure \ref{fig:parallel}).
+
+\begin{figure}
+\begin{center}
+\begin{tikzpicture}[line width=0.9pt, scale=1.2]
+
+% ---- Parameters ----
+\pgfmathsetmacro{\R}{2.2}   % circle radius
+\pgfmathsetmacro{\h}{1.2}   % vertical offset from center to line \ell (positive)
+\pgfmathsetmacro{\dx}{sqrt(\R*\R - \h*\h)} % half-chord length on \ell
+\pgfmathsetmacro{\sx}{1.4}  % x-position of side guide lines (cosmetic)
+
+% ---- Geometry ----
+\coordinate (X) at (0,0);            % center of circle and label x
+\coordinate (A) at (-\dx,-\h);       % left intersection with \ell
+\coordinate (B) at ( \dx,-\h);       % right intersection with \ell
+\coordinate (P) at (0,-\h);          % point on \ell vertically below x
+\coordinate (Q) at (-\dx,0); 
+
+% ---- Circle centered at x ----
+\draw (X) circle (\R);
+
+% ---- Horizontal lines: top through x, bottom \ell ----
+\draw (-3,0) -- (3,0);                % top line through center
+\draw (-3,-\h) -- (3,-\h);            % bottom line \ell
+\node[left] at (-3,-\h) {$\ell$};
+
+% ---- Vertical guides (left, center, right) ----
+\draw (-\dx,-2.3) -- (-\dx,2.3);
+\draw (0,-2.3) -- (0,2.3);
+%\draw (\dx,-2.3) -- (\dx,2.3);
+
+% ---- Points ----
+\fill (A) circle (2pt);
+\fill (B) circle (2pt);
+\fill (P) circle (2pt);
+\fill (X) circle (2pt);
+\fill (Q) circle (2pt);
+
+% ---- Labels (offset so they’re not on the lines) ----
+\node[below left=4pt] at (X) {$x$};
+\node[below left=4pt]  at (A) {$A$};
+\node[below left=4pt]       at (P) {$P$};
+\node[below left=4pt]       at (Q) {$Q$};
+\node[below right=4pt] at (B) {$B$};
+
+\end{tikzpicture}
+\end{center}
+\caption{Constructing a line parallel to a given line  passing through a point}
+\label{fig:parallel}
+\end{figure}
+
+\begin{algorithm}
+\begin{algorithmic}[1]
+\Procedure{Parallel}{$x,\ell$}
+\State $c = CIRCLE(x,r)$, where $r$ is a random length
+\State $(A,B) = c \cap \ell$  
+\State Construct $p$, the perpendicular bisector of $AB$ using Algorithm \ref{algo:perp}. Argue that $p$ passes through $x$.
+\State $P = p \cap \ell$
+\State Construct $q$, a perpendicular to $\ell$ passing through $A$ using Algorithm \ref{algo:perp}.
+\State Construct $s$, a perpendicular to $p$ passing through $x$ using Algorithm \ref{algo:perp}.
+\State $Q = q \cap s$
+\State $result = LINE(Q,x)$
+\EndProcedure
+\end{algorithmic}
+\caption{Constructing a line parallel to a given line  passing through a point}
+\label{algo:parallel}
+\end{algorithm}
+
+Note that in steps 4,6 and 7 of the algorithm, we have used the procedure of Algorithm \ref{algo:perp}. We will routinely use a previously defined algorithm as a primitive to define a new algorithm.
+\section{Constructibility and the compass equivalence theorem}
+
+The above two sections give us several examples of construction of points, lines, line segments and circles. The informal definition of {\em constructibility} is as follows.  Given points are by definition constructible. A line joining two constructible points is constructible. So is the circle centred on one constructible point passing through another constructible point. A point is constructible if it is an intersection of constructible lines and circles.
+
+The compass advocated by the Greek philosopher \href{https://en.wikipedia.org/wiki/Plato}{Plato} in these constructions is a {\em collapsing compass}, i.e., a compass that ``collapses'' whenever it is lifted from a page, so that it may not be directly used to transfer distances unlike in a modern fixable aperture compass. Note that nowhere in Sections \ref{sec:perp} and \ref{sec:parallel} have we transferred distances using a fixed size compass lifted from the page.
+
+This is however not a limitation as the following construction shows.
+
+\begin{theorem}
+A collapsing compass can be used to transfer a given length to an arbitrary given point on a given line. That is, given an arbitrary length $\overline{AB}$, a line $\ell$ and a point $P$ on it, it is possible to construct using a collapsing compass a point $Q$ on $\ell$ such that $\overline{PQ} = \overline{AB}$.
+\end{theorem}
+\begin{proof}
+\begin{figure}
+\begin{center}
+\includegraphics[width=0.5\textwidth]{rulercompass/no-collapse.png}
+
+\end{center}
+\caption{A compass-equivalence construction}
+\label{fig:equiv}
+\end{figure}
+
+\begin{algorithm}
+\begin{algorithmic}[1]
+\Procedure{compass-equivalence}{$A$,$B$,$\ell$,$P$}
+\State $c = CIRCLE(A,B)$; note that $\overline{AB} = d$
+\State Construct $p$, the line parallel to $\ell$ passing through  $A$ using Algorithm \ref{algo:parallel}
+\State $R = c \cap p$
+\State $q = LINE(A,P)$
+\State Construct $s$, the line parallel to $q$ passing through  $R$ using Algorithm \ref{algo:parallel}
+\State $Q = s \cap \ell$
+\State $\overline{PQ}$ is the result on $\ell$
+\EndProcedure
+\end{algorithmic}
+\caption{A compass-equivalence construction}
+\label{algo:equiv}
+\end{algorithm}
+
+\begin{exercise}
+Convince yourself that $\overline{PQ} = \overline{AB}$.
+\end{exercise}
+\end{proof}
+
+The above is different from the original construction and proof of correctness as given by Euclid in his Book of Elements. Interested readers may study a modern version of the original construction \href{https://en.wikipedia.org/wiki/Compass\_equivalence\_theorem}{here}.
+
+\section{Rational numbers are constructible}
+
+\begin{figure}
+\begin{center}
+\includegraphics[width=0.5\textwidth]{rulercompass/add.png}
+\caption{Construction of $a+b$.}
+\label{fig:add}
+\end{center}
+\end{figure}
+
+\begin{figure}
+\begin{center}
+\includegraphics[width=0.5\textwidth]{rulercompass/sub.png}
+\caption{Construction of $a-b$.}
+\label{fig:sub}
+\end{center}
+\end{figure}
+
+%\begin{figure}
+%\begin{center}
+%\includegraphics[width=0.5\textwidth]{rulercompass/mult.png}
+%\caption{Construction of $ab$ given $a$ and $b$.}
+%\label{fig:mult}
+%\end{center}
+%\end{figure}
+%
+%\begin{figure}
+%\begin{center}
+%\includegraphics[width=0.5\textwidth]{rulercompass/div.png}
+%\caption{Construction of $a/b$ given $a$ and $b$.}
+%\label{fig:div}
+%\end{center}
+%\end{figure}
+
+% Multiplication: OA = a, OU = 1, OB = b, OX = ab.
+\begin{figure}
+\begin{center}
+\begin{tikzpicture}[scale=1.1, line width=0.8pt]
+    % Illustrative lengths: a = 1.8, b = 2.5.
+    \coordinate (O) at (0,0);
+    \coordinate (U) at (0,1);
+    \coordinate (B) at (0,2.5);
+    \coordinate (A) at (1.8,0);
+    \coordinate (X) at (4.5,0);
+
+    % Perpendicular lines through O.
+    \draw (-0.15,0) -- (4.9,0) node[right] {$\ell$};
+    \draw (0,-0.15) -- (0,2.85) node[above] {$m$};
+
+    % AU and the parallel through B.
+    \draw (U) -- (A);
+    \draw (B) -- (X);
+
+    % Right-angle mark.
+    \draw (0,0.16) -- (0.16,0.16) -- (0.16,0);
+
+    % Points and their auxiliary names.
+    \foreach \P in {O,U,B,A,X}
+        \fill (\P) circle (1.8pt);
+    \node[below left=3pt] at (O) {$O$};
+    \node[above right=3pt] at (U) {$U$};
+    \node[above right=3pt] at (B) {$B$};
+    \node[above right=3pt] at (A) {$A$};
+    \node[above right=3pt] at (X) {$X$};
+
+    % Vertical length markings.
+    \draw[line width=0.5pt]
+        (-0.30,0) -- (-0.30,1)
+        node[midway,fill=white,inner sep=3pt] {$1$};
+    \draw (-0.36,0) -- (-0.24,0);
+    \draw (-0.36,1) -- (-0.24,1);
+
+    \draw[line width=0.5pt]
+        (-0.75,0) -- (-0.75,2.5)
+        node[midway,fill=white,inner sep=3pt] {$b$};
+    \draw (-0.81,0) -- (-0.69,0);
+    \draw (-0.81,2.5) -- (-0.69,2.5);
+
+    % Horizontal length markings.
+    \draw[line width=0.5pt]
+        (0,-0.40) -- (1.8,-0.40)
+        node[midway,fill=white,inner sep=3pt] {$a$};
+    \draw (0,-0.46) -- (0,-0.34);
+    \draw (1.8,-0.46) -- (1.8,-0.34);
+
+    \draw[line width=0.5pt]
+        (0,-0.85) -- (4.5,-0.85)
+        node[midway,fill=white,inner sep=3pt] {$ab$};
+    \draw (0,-0.91) -- (0,-0.79);
+    \draw (4.5,-0.91) -- (4.5,-0.79);
+\end{tikzpicture}
+\end{center}
+\caption{Construction of $ab$ given $a$ and $b$.
+Join $A$ to $U$ and draw the parallel through $B$,
+meeting $\ell$ at $X$. Then $\overline{OX}=ab$.}
+\label{fig:mult}
+\end{figure}
+
+
+% Division: OA = a, OB = b, OU = 1, OX = a/b.
+\begin{figure}
+\begin{center}
+\begin{tikzpicture}[scale=1.1, line width=0.8pt]
+    % Illustrative lengths: a = 4.5, b = 2.5.
+    \coordinate (O) at (0,0);
+    \coordinate (U) at (0,1);
+    \coordinate (B) at (0,2.5);
+    \coordinate (X) at (1.8,0);
+    \coordinate (A) at (4.5,0);
+
+    % Perpendicular lines through O.
+    \draw (-0.15,0) -- (4.9,0) node[right] {$\ell$};
+    \draw (0,-0.15) -- (0,2.85) node[above] {$m$};
+
+    % AB and the parallel through U.
+    \draw (B) -- (A);
+    \draw (U) -- (X);
+
+    % Right-angle mark.
+    \draw (0,0.16) -- (0.16,0.16) -- (0.16,0);
+
+    % Points and their auxiliary names.
+    \foreach \P in {O,U,B,A,X}
+        \fill (\P) circle (1.8pt);
+    \node[below left=3pt] at (O) {$O$};
+    \node[above right=3pt] at (U) {$U$};
+    \node[above right=3pt] at (B) {$B$};
+    \node[above right=3pt] at (X) {$X$};
+    \node[above right=3pt] at (A) {$A$};
+
+    % Vertical length markings.
+    \draw[line width=0.5pt]
+        (-0.30,0) -- (-0.30,1)
+        node[midway,fill=white,inner sep=3pt] {$1$};
+    \draw (-0.36,0) -- (-0.24,0);
+    \draw (-0.36,1) -- (-0.24,1);
+
+    \draw[line width=0.5pt]
+        (-0.75,0) -- (-0.75,2.5)
+        node[midway,fill=white,inner sep=3pt] {$b$};
+    \draw (-0.81,0) -- (-0.69,0);
+    \draw (-0.81,2.5) -- (-0.69,2.5);
+
+    % Horizontal length markings.
+    \draw[line width=0.5pt]
+        (0,-0.40) -- (1.8,-0.40)
+        node[midway,fill=white,inner sep=3pt] {$a/b$};
+    \draw (0,-0.46) -- (0,-0.34);
+    \draw (1.8,-0.46) -- (1.8,-0.34);
+
+    \draw[line width=0.5pt]
+        (0,-0.85) -- (4.5,-0.85)
+        node[midway,fill=white,inner sep=3pt] {$a$};
+    \draw (0,-0.91) -- (0,-0.79);
+    \draw (4.5,-0.91) -- (4.5,-0.79);
+\end{tikzpicture}
+\end{center}
+\caption{Construction of $a/b$ given $a$ and $b$, $b>0$.
+Join $A$ to $B$ and draw the parallel through $U$,
+meeting $\ell$ at $X$. Then $\overline{OX}=a/b$.}
+\label{fig:div}
+\end{figure}
+
+
+First, we can consider any given length as 1, measure it using a non-collapsing compass -- which we just proved is equivalent to a collapsing compass -- and add it to any point on a given line by marking it off with the compass. We can similarly subtract. The operations $S(n)$ and $P(n)$ are thus realisable using ruler and compass. Consequently, the elements of the set $\Z$ are constructible. In Figures \ref{fig:add} and \ref{fig:sub} we give the direct constructions for $a+b$ and $a-b$.
+
+Given integers $a$ and $b$ as line segments, we can also construct rational number $ab$ and $a/b$ directly using similar triangles. The construction of Figure \ref{fig:mult} involves marking off the lengths $a$ and $b$ in two perpendicular segments from $O$, constructing the unit length in the direction of $b$, and constructing a line parallel to the line $\overline{a1}$ through $a$ or $b$. The intercept of the parallel line in the direction of $a$ then marks  the length $ab$ by similarity of the triangles. We can similarly construct $a/b$ as depicted in Figure \ref{fig:div}. Rational numbers are thus constructible.  See the following Algorithms:
+
+\begin{algorithm}
+\begin{algorithmic}[1]
+\Procedure{Multiply}{$a,b$}
+\State Choose a horizontal line $\ell$ and a point $O$ on it
+\State Construct $m$, the perpendicular to $\ell$ passing
+       through $O$ using Algorithm \ref{algo:perp}
+\State $c_a = CIRCLE(O,a)$
+\State $A = c_a \cap \ell$, choosing the intersection
+       to the right of $O$
+\State $c_1 = CIRCLE(O,1)$
+\State $U = c_1 \cap m$, choosing the intersection
+       above $O$
+\State $c_b = CIRCLE(O,b)$
+\State $B = c_b \cap m$, choosing the intersection
+       above $O$
+\State $p = LINE(A,U)$
+\State Construct $q$, the line parallel to $p$ passing
+       through $B$ using Algorithm \ref{algo:parallel};
+       if $B=U$, take $q=p$
+\State $X = q \cap \ell$
+\State $\overline{OX}$ is the result on $\ell$
+\EndProcedure
+\end{algorithmic}
+\caption{Constructing $ab$ given $a$ and $b$}
+\label{algo:mult}
+\end{algorithm}
+
+\begin{algorithm}
+\begin{algorithmic}[1]
+\Procedure{Divide}{$a,b$}
+\State Choose a horizontal line $\ell$ and a point $O$ on it
+\State Construct $m$, the perpendicular to $\ell$ passing
+       through $O$ using Algorithm \ref{algo:perp}
+\State $c_a = CIRCLE(O,a)$
+\State $A = c_a \cap \ell$, choosing the intersection
+       to the right of $O$
+\State $c_b = CIRCLE(O,b)$
+\State $B = c_b \cap m$, choosing the intersection
+       above $O$
+\State $c_1 = CIRCLE(O,1)$
+\State $U = c_1 \cap m$, choosing the intersection
+       above $O$
+\State $p = LINE(A,B)$
+\State Construct $q$, the line parallel to $p$ passing
+       through $U$ using Algorithm \ref{algo:parallel};
+       if $U=B$, take $q=p$
+\State $X = q \cap \ell$
+\State $\overline{OX}$ is the result on $\ell$
+\EndProcedure
+\end{algorithmic}
+\caption{Constructing $a/b$ given $a$ and $b$, $b>0$}
+\label{algo:div}
+\end{algorithm}
+
+\begin{exercise}
+\begin{enumerate}
+\item Describe a ruler and compass procedure for multiplication using repeated additions.
+\item Describe a ruler and compass procedure for division (computing quotient and remainder) using repeated subtractions.
+\end{enumerate}
+\end{exercise}
+
+
+
+\section{Euclid's GCD using ruler and compass}
+\label{sec:gcd}
+GCD of two integers $a > 0$, $b \geq 0$ is defined as the largest integer $d, d > 0$ that divides both $a$ and $b$. Consider the following algorithm for computing the GCD:
+        \[
+                gcd(a,b)
+                 = \left\{      \begin{array}{ll}
+                                a       &                     \mbox{if $b = 0$} \\
+                                a       &                     \mbox{if $a = b$} \\
+                                gcd(a-b,b)      &       \mbox{if $a > b$} \\
+                                gcd(a,b-a)      &       \mbox{if $b > a$}
+                                \end{array}
+                        \right.
+        \]
+\begin{exercise}
+\begin{enumerate}
+\item        Convince yourself that the above algorithmic specification (rule) is correct for computing GCD. Carry out the pencil and paper computation using the  above algorithm for some  special cases.
+\item         Describe the procedure for executing the algorithm using ruler and compass.
+\end{enumerate}
+\end{exercise}
+
+The algorithm described above is from Euclid's Elements. You can find a description of it \href{https://en.wikipedia.org/wiki/Euclidean_algorithm}{here}. This is also considered to be the oldest non-trivial algorithm in common use.
+
+Now that we have defined our first computational model, several questions arise. What are the full powers of the model? What are the other things that can be constructed? What are the limits of the model, and are there easily defied concepts that are not constructible? Can there be other computational models more powerful than ruler and compass?  These are the kind of questions we interrogate every computational model with. We will revisit some of these questions in the latter chapters.
+
+\begin{exercise}
+\label{exer:squarerootof2}
+ Try to construct $\sqrt{2}$ using ruler and compass. (Hint: Use the Pythagoras theorem 
+  on a right triangle with sides $1, 1$.) Argue why this length is constructible.
+  \label{exer:sqrt2}
+\end{exercise}
+
+
+\section*{Problems}
+
+\begin{enumerate}
+  %\setcounter{enumi}{4}
+
+  \item Construct, using ruler and compass, the perpendicular bisector of a line segment $AB$. 
+  Show that any point $P$ on the perpendicular bisector is equidistant from $A$ and $B$.
+
+  \item Given a triangle $ABC$, construct the three medians using ruler and compass. 
+  Argue that they intersect at a single point (the centroid).  
+
+  \item Using Algorithm~3 (perpendicular construction), describe step by step how to construct 
+  the altitude from a vertex of a triangle. Illustrate your steps with a figure.
+
+  \item Given a line $\ell$ and an external point $P$, use Algorithm~4 (parallel construction) 
+  to draw the line parallel to $\ell$ through $P$. Prove that the two lines do not intersect.
+
+  \item Show that the compass-equivalence construction (Algorithm~5) indeed allows one to 
+  transfer a given length $AB$ to an arbitrary point $P$ on a line $\ell$. 
+  Verify your construction with a worked example.
+
+  \item Describe a ruler and compass procedure for multiplication of two integers $a, b$ 
+  using repeated additions. Demonstrate the construction for $a=3, b=4$.
+
+  \item Similarly, describe a ruler and compass procedure for division using repeated subtractions. 
+  Apply your method to compute the quotient and remainder when dividing a segment of length $11$ 
+  into parts of length $3$.
+
+  \item Using constructions based on similar triangles, show step by step how to obtain 
+  the product $ab$ given line segments $a$ and $b$.
+
+  \item Construct the rational number $\tfrac{3}{5}$ on a line, starting with a unit segment. 
+  Explain each step of your construction.
+
+  \item Apply Euclid’s GCD algorithm (as given in Section 3.5) to the lengths $a = 21$, $b = 15$, 
+  using repeated subtraction with compass and ruler. Show all intermediate steps.
+
+  \item Prove that Euclid’s GCD algorithm terminates in a finite number of steps for all $a, b \in \mathbb{N}$. 
+  (Hint: in each step one of the arguments strictly decreases.)
+
+   
+
+\end{enumerate}
+

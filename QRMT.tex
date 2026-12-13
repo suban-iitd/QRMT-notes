@@ -101,17 +101,38 @@ course with prior consent of the author.}
 \date{\today}
 
 \maketitle
+\chapter*{Preface}
+\addcontentsline{toc}{chapter}{Preface}
+
+\begin{figure}[ht]
+\begin{center}
+\includegraphics[width=2.65in]{images/von_neumann_quote.jpg}
+\end{center}
+\end{figure}
+
+These notes are intended for readers beginning to explore quantitative reasoning and mathematical thinking (QRMT), as well as the connections between mathematics and computing. They may be used in a bridge course between school and college, or as an introduction to QRMT during the first year of college. They are also for anyone who would like to pick up QRMT and computing later in life. The course assumes no prerequisites beyond an open mind and a willingness to approach mathematics without intimidation.
+
+The chapters are arranged to build a shared foundation, but there is no single route through all the material. Instructors may chart different paths through Parts II and III to suit the course, the students, and the time available. The chapters in Part III, “Models and Applications,” are mostly optional and can be selected or read independently according to the interests of the class.
+
 \tableofcontents
 \input{intro.tex}
+\part{Mathematical Foundations}
 \input{sets_numbers_rulercompass.tex}
+\input{rulercompass.tex}
 \input{logic_and_sets.tex}
 \input{proofs.tex}
+\input{reals.tex}
+\input{counting.tex}
+\input{information_theory.tex}
+
+\part{Models of Computation}
 \input{compute1.tex}
 \input{imperative.tex}
+
+\part{Models and Applications}
 \input{geometry.tex}
+\input{reals2.tex}
 \input{datascience.tex}
 \input{primes_and_crypto.tex}
-\input{counting.tex}
-\input{reals.tex}
-\input{reals2.tex}
+\input{proofs_protocols_programs.tex}
 \end{document}
