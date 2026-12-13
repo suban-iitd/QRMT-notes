@@ -1073,173 +1073,15 @@ introduction, see J-PAL,
 \href{https://www.povertyactionlab.org/resource/introduction-randomized-evaluations}
 {``Introduction to randomized evaluations''}.}
 
-\section{Clustering: discovering groups in observations}
-\label{sec:ds-clustering}
-\paragraph{The problem.}
-The cafeteria records the numbers of meals and drinks sold in successive
-ten-minute periods. Are there recognisable patterns of activity, without
-specifying in advance which periods belong to which type?
-
-Represent a period by a point $(x,y)$, where $x$ counts meals and $y$
-counts drinks. Consider six observations:
-\[
- (1,2),\ (2,1),\ (3,3),\ (7,7),\ (8,6),\ (9,8).
-\]
-The plot suggests two groups. \emph{Clustering} means grouping observations
-according to a chosen notion of similarity. Here we use ordinary Euclidean
-distance in the plane, and choose to seek two clusters. This is called
-\emph{unsupervised learning}: no correct group labels have been supplied.
-
-\subsection{Represent each group by a centre}
-For a fixed group, the point that minimises the sum of squared distances
-to its members is its coordinatewise mean. To see why, write a proposed
-centre as $(a,b)$. The objective is
-\[
- \sum_i\bigl[(x_i-a)^2+(y_i-b)^2\bigr].
-\]
-The two coordinates can be minimised separately, using the geometric
-property of the mean from Section~\ref{sec:ds-summaries}. The first three
-observations have centre $c_1=(2,2)$ and the last three have centre
-$c_2=(8,7)$.
-
-Usually we do not know the groups beforehand. A common procedure,
-\emph{$k$-means}, alternates two simple operations:
-\begin{enumerate}
-\item Choose $k$ initial centres; here $k=2$.
-\item Assign each observation to its nearest centre, resolving ties by a
-fixed rule.
-\item Replace each centre by the mean of its assigned observations. If a
-centre has no assigned observations, retain it for this version of the
-procedure.
-\item Repeat the assignment and update until memberships no longer change,
-or a stated iteration limit is reached.
-\end{enumerate}
-Assigning to the nearest centre cannot increase the total squared distance
-for fixed centres. Replacing a centre by the mean cannot increase it for
-fixed groups. Thus each stage improves or preserves the same objective.
-This does not guarantee the best possible partition: different starting
-centres can lead to different results. Starting our example at $(1,2)$
-and $(9,8)$ gives the two groups above after the first assignment and the
-two stated means after the update.
-
-\subsection{The Voronoi regions reappear}
-Once the centres are fixed, every point in the plane has a nearest centre.
-The resulting regions are exactly the Voronoi regions encountered in the
-geometry chapter
-(\QRMTprevious{sec:geometry-voronoi}{Section}{the section on Voronoi regions}).
-Their boundaries are perpendicular bisectors of the
-segments joining centres. For our two centres, the boundary satisfies
-\[
- (x-2)^2+(y-2)^2=(x-8)^2+(y-7)^2,
- \quad\text{or}\quad 12x+10y=105.
-\]
-A new period with counts $(5,4)$ is nearer $c_1$: its squared distances
-are 13 and 18. The geometric rule therefore assigns it to the first group.
-Figure~\ref{fig:ds-clustering} shows the centres, their boundary, and
-the position of this new point.
-
-\begin{figure}[htbp]\centering
-\includegraphics[width=0.76\textwidth]{figures/clustering.pdf}
-\caption{Two clusters of cafeteria activity. Crosses mark their mean
-centres; the dashed perpendicular bisector separates their Voronoi regions.
-The unfilled point $(5,4)$ would be assigned to the first centre.
-These are hypothetical observations, not discovered population types.}
-\label{fig:ds-clustering}
-\end{figure}
-
-The interpretation requires care. Asking for two clusters will produce
-two groups even when the data have no convincing separation. The groups
-here suggest quieter and busier periods; they do not establish two natural
-kinds of customers. Changing the variables, their relative scales, or $k$
-can change the answer. If one coordinate measured rupees and another
-counted meals, numerical distances would depend strongly on the units.
-Scaling is therefore a modelling decision. Clustering can suggest questions
-to investigate; it does not supply a causal explanation of the groups.
-
-\section{Classification: predicting a known category}
-\label{sec:ds-classification}
-\paragraph{The problem.}
-At the moment a customer joins the queue, can we predict whether their
-wait will exceed ten minutes?
-
-For past visits we record customers ahead, $q$, and active servers, $s$,
-at arrival. We also record the eventual outcome: \emph{long} if the wait
-exceeds ten minutes, and \emph{short} otherwise. These outcome categories
-are \emph{labels}. Unlike clustering, \emph{classification} uses examples
-with known labels to build a rule for predicting the label of a new case.
-It is a form of \emph{supervised learning}. The inputs used for prediction
-are often called \emph{features}.
-
-Suppose a candidate rule, chosen using training observations, is
-\[
- \widehat{\text{label}}(q,s)=
- \begin{cases}
- \text{long},&q>3s,\\
- \text{short},&q\leq3s.
- \end{cases}
-\]
-This rule is illustrative, not a law of queues. Its \emph{decision boundary}
-is the line $q=3s$. With two servers and eight people ahead it predicts
-long; with three servers and eight people ahead it predicts short.
-Figure~\ref{fig:ds-classification} compares the regions predicted by
-this rule with the known labels of ten training observations.
-The completed waiting time must not be an input: that would reveal the
-answer rather than predict it from information available on arrival.
-
-\begin{figure}[htbp]\centering
-\includegraphics[width=0.76\textwidth]{figures/classification.pdf}
-\caption{A candidate classification rule. Symbols show known labels for
-ten illustrative training visits; the line separates the rule's two
-predictions. Some observations lie on the wrong side for their labels.
-Unlike a Voronoi partition in clustering, this boundary is used to predict
-categories specified before fitting the rule.}
-\label{fig:ds-classification}
-\end{figure}
-
-How well does the rule work? Evaluate it on later visits that were not
-used to choose it. Suppose a separate test set of 20 visits gives:
-\begin{center}
-\begin{tabular}{lrr}
-\toprule
- & Actually long & Actually short\\
-\midrule
-Predicted long & 8 & 4\\
-Predicted short & 2 & 6\\
-\bottomrule
-\end{tabular}
-\end{center}
-This is a \emph{confusion matrix}. The rule is correct on $8+6=14$ visits,
-so its accuracy is $14/20=0.70$. But the two errors have different meanings:
-four false alarms predict a long wait that does not occur; two missed
-long waits give misleading reassurance.
-
-If long waits are the condition of interest, \emph{precision} is the
-fraction of predicted long waits that actually are long, here
-$8/(8+4)=2/3$. \emph{Recall} is the fraction of actual long waits that are
-identified, here $8/(8+2)=0.80$. If long waits were very rare, always
-predicting short could achieve high accuracy while detecting none.
-The useful measure depends on the decision and the costs of the errors.
-
-Moving the threshold changes the trade-off: a rule that predicts long
-more readily generally catches more long waits while producing more
-false alarms. Choose such changes using training or validation data;
-reusing the final test set to adjust the threshold spoils its independent
-check. Twenty test visits also give an uncertain estimate of performance.
-A change in staffing or ordering practices may change future performance.
-
-Clustering asks what groups the chosen features suggest. Classification
-asks how well those features predict an already specified category.
-Neither a visually neat partition nor a good training score is enough:
-the question, the observations, and the intended use still have to agree.
-\footnote{For further discussion of the distinction, see Penn State,
-\href{https://online.stat.psu.edu/stat555/node/17/}{STAT 555, ``Classification''}.}
-
 \section{What exactly does the evidence justify?}
 \label{sec:ds-validity}
 The calculations above leave several questions to be asked about the
 connection between observations and conclusions. We can organise these
 questions using three kinds of \emph{validity}. They are useful distinctions,
-not three boxes whose labels automatically settle an argument.
+not three boxes whose labels automatically settle an argument. These questions also apply to
+learned models: a high score does not by itself establish that labels measure
+the intended idea, that a model will transfer to new settings, or that using
+it is justified. The next chapter returns to these issues for machine learning.
 
 \subsection{Construct validity: did we measure the intended idea?}
 A \emph{construct} is an idea we want to investigate, such as understanding,
@@ -1446,19 +1288,4 @@ State the quantity that becomes stable and the assumptions needed.
 \item In the instruction trial, distinguish ``no effect on anyone'' from
 ``zero average effect''. Explain why random assignment does not imply
 that the two realised groups have exactly the same prior characteristics.
-\item For the six cafeteria activity points, verify both cluster centres
-and derive their Voronoi boundary. Compute the total squared distance to
-the assigned centres, and classify $(5,4)$ by its nearest centre.
-\item Start the two-centre procedure at $(1,2)$ and $(9,8)$. Perform one
-assignment and one update by hand. Explain why each operation cannot
-increase the squared-distance objective, and why that observation alone
-does not prove that every initialisation gives the best partition.
-\item Using the classification confusion matrix, calculate accuracy,
-precision, and recall. If long waits are only 5\% of visits, calculate the
-accuracy and recall of always predicting short. Explain why accuracy alone
-can be misleading.
-\item Would adding the final waiting time as an input make a useful
-arrival-time classifier? Explain. Give one feature available on arrival
-that could plausibly improve the prediction, and one way its measurement
-could vary across days.
 \end{enumerate}

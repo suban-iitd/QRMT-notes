@@ -1,0 +1,578 @@
+% Standalone chapter on machine learning, including examples moved from
+% datascience.tex. Portrait credits and licenses appear with each image.
+\providecommand{\QRMTprevious}[3]{#2~\ref{#1}}
+\chapter{Learning from Examples: Neural Networks and Language Models}
+\label{chap:machine-learning}
+
+\begin{center}
+\begin{minipage}[t]{0.47\textwidth}
+\centering\vspace{0pt}
+\includegraphics[height=1.0in]{images/frank_rosenblatt.jpg}
+\captionof*{figure}{\small ``A probabilistic model for information storage
+and organization in the brain''\\
+---Frank Rosenblatt, title of his 1958 paper,
+\href{https://doi.org/10.1037/h0042519}{\emph{Psychological Review}}.\\
+\scriptsize Portrait: anonymous, from the Heinz Nixdorf MuseumsForum,
+\href{https://commons.wikimedia.org/wiki/File:Frank_Rosenblatt.jpg}
+{Wikimedia Commons},
+\href{https://creativecommons.org/licenses/by-sa/4.0/}{CC BY-SA 4.0}.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\textwidth}
+\centering\vspace{0pt}
+\includegraphics[height=1.0in]{images/geoffrey_hinton.jpg}
+\captionof*{figure}{\small ``\ldots\ it has to be possible to learn complicated
+things by changing the strengths of connections in an artificial neural
+network.''\\
+---Geoffrey Hinton, \href{https://www.technologyreview.com/2023/05/02/1072528/geoffrey-hinton-google-why-scared-ai/}{\emph{MIT Technology Review}}, 2023.\\
+\scriptsize Photograph by Cmichel67,
+\href{https://commons.wikimedia.org/wiki/File:Geoffrey_Hinton_in_2026.jpg}
+{Wikimedia Commons},
+\href{https://creativecommons.org/licenses/by-sa/4.0/}{CC BY-SA 4.0}.}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}[t]{0.47\textwidth}
+\centering\vspace{0pt}
+\includegraphics[height=1.0in]{images/yann_lecun.jpg}
+\captionof*{figure}{\small ``\ldots\ learn this representation process as well,
+instead of having to build the system by hand \ldots''\\
+---Yann LeCun, \href{https://www.wired.com/2013/12/facebook-yann-lecun-qa/}{\emph{WIRED}}, 2013.\\
+\scriptsize Photograph: Ecole polytechnique,
+\href{https://commons.wikimedia.org/wiki/File:Yann_LeCun_-_2025_(cropped).jpg}
+{Wikimedia Commons},
+\href{https://creativecommons.org/licenses/by-sa/2.0/}{CC BY-SA 2.0}.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\textwidth}
+\centering\vspace{0pt}
+\includegraphics[height=1.0in]{images/yoshua_bengio.jpg}
+\captionof*{figure}{\small ``We try to understand the limitations of the
+theories and methods we currently have, in order to extend the reach of our
+intellectual tools.''\\
+---Yoshua Bengio, \href{https://spectrum.ieee.org/yoshua-bengio-revered-architect-of-ai-has-some-ideas-about-what-to-build-next}{\emph{IEEE Spectrum}}.\\
+\scriptsize Photograph by Xuthoria,
+\href{https://commons.wikimedia.org/wiki/File:NeurIPS_2026_-_Yoshua_Bengio_01.jpg}
+{Wikimedia Commons},
+\href{https://creativecommons.org/licenses/by-sa/4.0/}{CC BY-SA 4.0}.}
+\end{minipage}
+\end{center}
+
+In the preceding chapter, we used data to describe observations, estimate
+quantities, and assess evidence. Here we ask how a program can use examples
+to learn a rule for grouping, classifying, or generating new data. The
+chapter begins with supervised learning, where examples come with answers,
+and contrasts it with clustering, where no group labels are supplied. We
+then look inside neural networks and large language models, before turning
+to reinforcement learning, where actions receive rewards or penalties. The
+emphasis is on what these models represent and what it means to fit them,
+not on the algorithms used to train them.
+
+\section{Supervised learning: examples with answers}
+In \emph{supervised learning}, the learner is given examples paired with
+the answers we want it to predict. An example consists of an input $x_i$
+and a target $y_i$. For classification, the target is a category; for
+regression, it is a number. The collection used to fit a model is the
+\emph{training set}. It is like a set of worked examples: the learner uses
+them to adjust its model, but must still find a rule that works beyond
+those particular cases.
+
+A classic example is handwritten-digit recognition. The MNIST database,
+derived from two NIST collections of handwritten digits, contains 28-by-28
+grayscale images labelled with the digit from 0 to 9. Each image can be
+represented as 784 pixel values, and its label is the answer the model is
+asked to predict. The standard MNIST split has 60,000 training images and
+10,000 test images.\footnote{For the database's construction, see LeCun
+et al., \href{https://yann.lecun.com/exdb/publis/pdf/lecun-01a.pdf}
+{``Gradient-Based Learning Applied to Document Recognition''} (1998), and the
+\href{https://tsapps.nist.gov/BDbC/Search/Details/387}{NIST database
+catalogue}.}
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[>=Stealth, every node/.style={font=\small},
+    stage/.style={draw,rounded corners,align=center,minimum height=12mm}]
+  \node[stage,text width=20mm] (image) at (0,0)
+      {\includegraphics[width=0.68in]{images/mnist_example_7.png}\\[-2pt]
+       image, label 7};
+  \node[stage,text width=23mm] (pixels) at (2.8,0)
+      {pixel vector\\$\mathbf{x}$\\784 numbers};
+  \node[stage,text width=22mm] (model) at (5.6,0)
+      {neural network\\$f_{\theta}$};
+  \node[stage,text width=25mm] (scores) at (8.4,0)
+      {one score per digit\\$s_0,\ldots,s_9$};
+  \node[stage,text width=19mm] (prediction) at (11.2,0)
+      {highest score\\predicts $7$};
+  \draw[->] (image.east)--(pixels.west);
+  \draw[->] (pixels.east)--(model.west);
+  \draw[->] (model.east)--(scores.west);
+  \draw[->] (scores.east)--(prediction.west);
+\end{tikzpicture}
+\caption{One MNIST test image labelled 7, displayed as black ink on white
+with its pixels enlarged. Each rectangle is a stage in prediction; an
+arrow means that the preceding stage's output is passed to the next. The
+scores and predicted label are schematic, not the output of a trained
+model.}
+\label{fig:ml-digit-recognition}
+\end{figure}
+
+To find out whether a model generalises, we keep some labelled examples
+apart from training. A \emph{validation set} can help choose between
+models or settings; a final \emph{test set} is held back until those
+choices are finished. We compare the model's predictions with the known
+labels in that test set. \emph{Generalisation} means doing well on new
+examples from the population or setting for which the model is intended.
+A test score estimates performance on data like that test set; it does not
+guarantee success on different writers, devices, or styles. For a fair test
+on new handwriting, examples by the same writer should not be split between
+training and test data, since the model might otherwise learn a writer's
+particular style.
+
+\section{Clustering: discovering groups in observations}
+\label{sec:ml-clustering}
+\paragraph{The problem.}
+The cafeteria records the numbers of meals and drinks sold in successive
+ten-minute periods. Are there recognisable patterns of activity, without
+specifying in advance which periods belong to which type?
+
+Represent a period by a point $(x,y)$, where $x$ counts meals and $y$
+counts drinks. Consider six observations:
+\[
+ (1,2),\ (2,1),\ (3,3),\ (7,7),\ (8,6),\ (9,8).
+\]
+The plot suggests two groups. \emph{Clustering} means grouping observations
+according to a chosen notion of similarity. Here we use ordinary Euclidean
+distance in the plane, and choose to seek two clusters. This is called
+\emph{unsupervised learning}: no correct group labels have been supplied.
+
+\subsection{Represent each group by a centre}
+For a fixed group, the point that minimises the sum of squared distances
+to its members is its coordinatewise mean. To see why, write a proposed
+centre as $(a,b)$. The objective is
+\[
+ \sum_i\bigl[(x_i-a)^2+(y_i-b)^2\bigr].
+\]
+The two coordinates can be minimised separately, using the geometric
+property of the mean from Section~\ref{sec:ds-summaries}. The first three
+observations have centre $c_1=(2,2)$ and the last three have centre
+$c_2=(8,7)$.
+
+Usually we do not know the groups beforehand. A common procedure,
+\emph{$k$-means}, alternates two simple operations:
+\begin{enumerate}
+\item Choose $k$ initial centres; here $k=2$.
+\item Assign each observation to its nearest centre, resolving ties by a
+fixed rule.
+\item Replace each centre by the mean of its assigned observations. If a
+centre has no assigned observations, retain it for this version of the
+procedure.
+\item Repeat the assignment and update until memberships no longer change,
+or a stated iteration limit is reached.
+\end{enumerate}
+Assigning to the nearest centre cannot increase the total squared distance
+for fixed centres. Replacing a centre by the mean cannot increase it for
+fixed groups. Thus each stage improves or preserves the same objective.
+This does not guarantee the best possible partition: different starting
+centres can lead to different results. Starting our example at $(1,2)$
+and $(9,8)$ gives the two groups above after the first assignment and the
+two stated means after the update.
+
+\subsection{The Voronoi regions reappear}
+Once the centres are fixed, every point in the plane has a nearest centre.
+The resulting regions are exactly the Voronoi regions encountered in the
+geometry chapter
+(\QRMTprevious{sec:geometry-voronoi}{Section}{the section on Voronoi regions}).
+Their boundaries are perpendicular bisectors of the
+segments joining centres. For our two centres, the boundary satisfies
+\[
+ (x-2)^2+(y-2)^2=(x-8)^2+(y-7)^2,
+ \quad\text{or}\quad 12x+10y=105.
+\]
+A new period with counts $(5,4)$ is nearer $c_1$: its squared distances
+are 13 and 18. The geometric rule therefore assigns it to the first group.
+Figure~\ref{fig:ml-clustering} shows the centres, their boundary, and
+the position of this new point.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.76\textwidth]{figures/clustering.pdf}
+\caption{Two clusters of cafeteria activity. Crosses mark their mean
+centres; the dashed perpendicular bisector separates their Voronoi regions.
+The unfilled point $(5,4)$ would be assigned to the first centre.
+These are hypothetical observations, not discovered population types.}
+\label{fig:ml-clustering}
+\end{figure}
+
+The interpretation requires care. Asking for two clusters will produce
+two groups even when the data have no convincing separation. The groups
+here suggest quieter and busier periods; they do not establish two natural
+kinds of customers. Changing the variables, their relative scales, or $k$
+can change the answer. If one coordinate measured rupees and another
+counted meals, numerical distances would depend strongly on the units.
+Scaling is therefore a modelling decision. Clustering can suggest questions
+to investigate; it does not supply a causal explanation of the groups.
+
+\section{Classification: predicting a known category}
+\label{sec:ml-classification}
+\paragraph{The problem.}
+At the moment a customer joins the queue, can we predict whether their
+wait will exceed ten minutes?
+
+For past visits we record customers ahead, $q$, and active servers, $s$,
+at arrival. We also record the eventual outcome: \emph{long} if the wait
+exceeds ten minutes, and \emph{short} otherwise. These outcome categories
+are \emph{labels}. Unlike clustering, \emph{classification} uses examples
+with known labels to build a rule for predicting the label of a new case.
+It is a form of \emph{supervised learning}. The inputs used for prediction
+are often called \emph{features}.
+
+Suppose a candidate rule, chosen using training observations, is
+\[
+ \widehat{\text{label}}(q,s)=
+ \begin{cases}
+ \text{long},&q>3s,\\
+ \text{short},&q\leq3s.
+ \end{cases}
+\]
+This rule is illustrative, not a law of queues. Its \emph{decision boundary}
+is the line $q=3s$. With two servers and eight people ahead it predicts
+long; with three servers and eight people ahead it predicts short.
+Figure~\ref{fig:ml-classification} compares the regions predicted by
+this rule with the known labels of ten training observations.
+The completed waiting time must not be an input: that would reveal the
+answer rather than predict it from information available on arrival.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.76\textwidth]{figures/classification.pdf}
+\caption{A candidate classification rule. Symbols show known labels for
+ten illustrative training visits; the line separates the rule's two
+predictions. Some observations lie on the wrong side for their labels.
+Unlike a Voronoi partition in clustering, this boundary is used to predict
+categories specified before fitting the rule.}
+\label{fig:ml-classification}
+\end{figure}
+
+How well does the rule work? Evaluate it on later visits that were not
+used to choose it. Suppose a separate test set of 20 visits gives:
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+ & Actually long & Actually short\\
+\midrule
+Predicted long & 8 & 4\\
+Predicted short & 2 & 6\\
+\bottomrule
+\end{tabular}
+\end{center}
+This is a \emph{confusion matrix}. The rule is correct on $8+6=14$ visits,
+so its accuracy is $14/20=0.70$. But the two errors have different meanings:
+four false alarms predict a long wait that does not occur; two missed
+long waits give misleading reassurance.
+
+If long waits are the condition of interest, \emph{precision} is the
+fraction of predicted long waits that actually are long, here
+$8/(8+4)=2/3$. \emph{Recall} is the fraction of actual long waits that are
+identified, here $8/(8+2)=0.80$. If long waits were very rare, always
+predicting short could achieve high accuracy while detecting none.
+The useful measure depends on the decision and the costs of the errors.
+
+Moving the threshold changes the trade-off: a rule that predicts long
+more readily generally catches more long waits while producing more
+false alarms. Choose such changes using training or validation data;
+reusing the final test set to adjust the threshold spoils its independent
+check. Twenty test visits also give an uncertain estimate of performance.
+A change in staffing or ordering practices may change future performance.
+
+Clustering asks what groups the chosen features suggest. Classification
+asks how well those features predict an already specified category.
+Neither a visually neat partition nor a good training score is enough:
+the question, the observations, and the intended use still have to agree.
+\footnote{For further discussion of the distinction, see Penn State,
+\href{https://online.stat.psu.edu/stat555/node/17/}{STAT 555, ``Classification''}.}
+
+\section{Neural networks as layered functions}
+\label{sec:ml-neural-networks}
+A neural network is a function built by composing many simple operations.
+Each unit receives numbers from the preceding layer, forms a weighted sum,
+adds a bias, and applies a nonlinear function called an \emph{activation}.
+The weights determine how strongly one unit's output affects another;
+the bias shifts the unit's response. A collection of such units forms a
+layer, and the output of one layer becomes the input to the next.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[>=Stealth, every node/.style={font=\small},
+    unit/.style={circle,draw,minimum size=8mm,inner sep=1pt},
+    bias/.style={rectangle,draw,minimum size=6mm,inner sep=1pt}]
+  \node[unit] (x1) at (0,0.6) {$x_1$};
+  \node[unit] (x2) at (0,-0.6) {$x_2$};
+  \node[bias] (b1) at (1.5,1.8) {$1$};
+  \node[unit] (h11) at (2,0.9) {};
+  \node[unit] (h12) at (2,-0.9) {};
+  \node[bias] (b2) at (3.5,1.8) {$1$};
+  \node[unit] (h21) at (4,0.6) {};
+  \node[unit] (h22) at (4,-0.6) {};
+  \node[bias] (b3) at (5.5,1.8) {$1$};
+  \node[unit] (y) at (6,0) {$\widehat y$};
+  \foreach \a in {x1,x2}{\foreach \b in {h11,h12}{\draw[->,gray] (\a)--(\b);}}
+  \foreach \b in {h11,h12}{\draw[->,dashed] (b1)--(\b);}
+  \foreach \a in {h11,h12}{\foreach \b in {h21,h22}{\draw[->,gray] (\a)--(\b);}}
+  \foreach \b in {h21,h22}{\draw[->,dashed] (b2)--(\b);}
+  \foreach \a in {h21,h22}{\draw[->,gray] (\a)--(y);}
+  \draw[->,dashed] (b3)--(y);
+  \node[below=5mm] at (0,-1.1) {inputs};
+  \node[below=5mm] at (2,-1.4) {hidden layer};
+  \node[below=5mm] at (4,-1.1) {hidden layer};
+  \node[below=5mm] at (6,-0.5) {output};
+  \node[above=2mm] at (1.5,1.8) {bias};
+  \node[above=2mm] at (3.5,1.8) {bias};
+  \node[above=2mm] at (5.5,1.8) {bias};
+\end{tikzpicture}
+\caption{A small network. Solid arrows carry values forward. Each dashed
+arrow from a constant input of $1$ has its own learned weight, which is the
+bias for the receiving unit.}
+\label{fig:ml-network}
+\end{figure}
+
+For example, a unit in layer $\ell$ can be described by
+\[
+ z_j^{(\ell)}=\sigma\!\left(b_j^{(\ell)}+
+       \sum_i w_{ji}^{(\ell)}z_i^{(\ell-1)}\right),
+\]
+where $w_{ji}^{(\ell)}$ are weights, $b_j^{(\ell)}$ is a bias, and
+$\sigma$ is the activation function chosen for the network. For example,
+the rectified linear unit, or ReLU, is $\sigma(t)=\max(0,t)$: it turns a
+negative input into zero and leaves a positive input unchanged. The formula
+is a compact way to say: combine the previous layer's numbers, add a
+learned bias, then transform the result. The network as a whole is a
+function $f_{\theta}(x)$, where $\theta$ stands for all of its weights and
+biases.
+
+Nonlinear activations matter. A sequence of linear transformations is still
+just one linear transformation, however many layers it contains. Nonlinear
+activations let a network represent curved relationships and complicated
+decision boundaries. With enough units, networks can approximate a broad
+range of functions. Depth lets them compose simpler transformations: one
+layer can form intermediate features that later layers combine. In an image
+task, for example, a useful hierarchy might build from local edges to shapes
+and then to object-like patterns. This is an intuition, not a guarantee
+that individual units will correspond neatly to human-named features.
+
+Depth is useful, but it is not always necessary. A sufficiently wide shallow
+network can also approximate many functions; for some functions with
+compositional structure, a deeper network can express the same relationship
+more compactly. More layers alone do not guarantee a better model. The
+choice of model has to be judged by how well it works on examples it did
+not learn from, as discussed in the preceding chapter's section on
+\QRMTprevious{sec:ds-fitting}{Section}{curve fitting and overfitting}.
+
+\section{Learning means fitting weights}
+Suppose we have training examples $(x_i,y_i)$: an input and the outcome we
+want the model to predict. In digit recognition, $x_i$ is the vector of
+pixel values and $y_i$ is the correct digit. The network produces
+$f_{\theta}(x_i)$, here a set of scores for the ten possible digits.
+A \emph{loss function} assigns a numerical penalty to the difference between
+the prediction and the observed outcome. For numerical predictions, one
+simple choice is squared error; for categories, the loss can penalise the
+model when it gives the correct category too little probability.
+
+Training means adjusting the weights and biases, collectively $\theta$, to
+reduce the average loss on the training examples. In symbols, one might aim
+to minimise
+\[
+  L(\theta)=\frac{1}{n}\sum_{i=1}^{n}
+       \ell\bigl(f_{\theta}(x_i),y_i\bigr),
+\]
+where $\ell$ is the chosen loss. The training procedure repeatedly changes
+the weights in light of the observed errors. We do not need the details of
+that procedure here. What matters is the idea: the examples specify what
+counts as error, and learning searches for weights that make the network's
+outputs fit those examples.
+
+Low training error is not by itself evidence of a useful predictor. A
+network can memorise peculiarities of its training examples and perform
+poorly on new ones. We therefore reserve separate data for model selection
+and final evaluation, and ask whether the labels, measurements, and test
+population support the intended use. These are the validity questions
+introduced in \QRMTprevious{sec:ds-validity}{Section}{the data science
+chapter}.
+
+\section{Large language models and attention}
+A large language model (LLM) is a neural network trained to work with text.
+Text is first divided into \emph{tokens}: these may be whole words,
+word-pieces, punctuation marks, or other short units. Each token is mapped
+to a vector of numbers, called an \emph{embedding}, that the network can
+transform. Information about a token's position is also supplied, so the
+model can distinguish different orders of the same words.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[>=Stealth, every node/.style={font=\small},
+    box/.style={draw,rounded corners,minimum height=8mm,inner sep=3pt}]
+  \node[box,minimum width=54mm] (text) at (3,1.05)
+      {Text: \texttt{A cat sleeps.}};
+  \node[box] (t1) at (0.9,0) {\texttt{A}};
+  \node[box] (t2) at (2.25,0) {\texttt{cat}};
+  \node[box] (t3) at (3.6,0) {\texttt{sleeps}};
+  \node[box] (t4) at (4.95,0) {\texttt{.}};
+  \draw[->] (text.south)--(3,0.55);
+  \node[align=center] at (3,-0.7)
+      {one possible tokenization};
+\end{tikzpicture}
+\caption{A short sentence divided into tokens. This is illustrative:
+token boundaries vary across tokenizers, and a word may be split into
+smaller pieces. Each token is assigned an identifier and mapped to a
+learned embedding vector.}
+\label{fig:ml-tokenization}
+\end{figure}
+
+Most current LLMs use a \emph{transformer} architecture. Its central
+operation, \emph{self-attention}, lets each token's representation draw
+information from other tokens in the same passage. At a given layer, the
+model forms three vectors for each token: a \emph{query} (what context it
+is looking for), a \emph{key} (what can be matched against that query), and
+a \emph{value} (what information it can contribute). It scores the query
+against the keys; higher scores give the corresponding values more weight
+in the token's updated representation. These are useful analogies for the
+calculation, not conscious questions asked by the model. The weighted
+combination is transformed by further layers. In a text-generating model,
+a causal mask prevents a position from using later tokens when it predicts
+what comes next. Multiple attention heads can learn to track different kinds
+of relationships in parallel.
+
+Consider ``The trophy did not fit in the suitcase because it was too large.''
+To predict or interpret ``it,'' the model needs information from earlier
+words, especially the descriptions of the trophy and the suitcase. Attention
+provides a way to combine relevant context; it does not guarantee that the
+model will resolve every reference correctly. Its internal representations
+and attention patterns are learned from data, rather than supplied as a
+handwritten grammar or a table of facts.
+
+During pretraining, an LLM is commonly given text prefixes and trained to
+predict the next token. For simplicity, treat each word and punctuation
+mark in the toy sentence ``The cat sat.'' as one token. Training can use
+all of these examples:
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Prefix given to the model & Next token to predict\\
+\midrule
+\texttt{The} & \texttt{cat}\\
+\texttt{The cat} & \texttt{sat}\\
+\texttt{The cat sat} & \texttt{.}\\
+\bottomrule
+\end{tabular}
+\end{center}
+The same sequence therefore supplies several training examples. The model
+is not asked to predict a token using words that come after it.
+
+At use time, it estimates a probability for each possible next token,
+selects one according to a decoding rule, appends it, and repeats. For
+example, given ``The cat sat on'', it might produce ``the''; that new token
+is added to the context, and the model then predicts what follows. This
+step-by-step process is called \emph{autoregressive generation}. It
+explains how the model can continue a prompt with fluent text.
+Additional training can encourage it to follow instructions or answer in a
+conversation format. But next-token prediction does not directly reward
+truth: a fluent answer can be mistaken, and specific factual claims still
+need checking.
+
+LLMs are one kind of generative AI, not the whole field. Image, audio, and
+video generators use related learning ideas but may have different
+architectures. Many image generators, for example, learn to turn noise into
+an image guided by a text prompt. Across these systems, generated content is
+shaped by patterns in training data and by the prompt; it is not a guarantee
+that the output is accurate, unbiased, or original.
+
+\section{Reinforcement learning: actions and rewards}
+In \emph{reinforcement learning}, a learner called an \emph{agent} interacts
+with an \emph{environment}. The agent observes a situation, chooses an
+action, and receives a new observation and a reward or penalty. Its aim is
+to learn a policy for choosing actions that earns a large total reward over
+time. Unlike supervised learning, there may be no supplied label saying
+which action was correct in each situation; the consequences of actions
+provide the feedback, sometimes only after several steps.
+
+Imagine an agent learning to navigate a simple maze. Moving closer to the
+exit might earn a small reward, hitting a wall a penalty, and reaching the
+exit a larger reward. The agent must learn which moves work, including how
+an early move affects later choices. Reinforcement learning is useful for
+problems involving sequences of decisions, such as game playing or robot
+control. A neural network can represent the policy that selects actions,
+but the central idea is the feedback loop between action and consequence.
+The reward itself must be chosen carefully: an agent can optimize a proxy
+that fails to capture what people actually value.
+
+Reinforcement learning has also been used to refine some language models.
+For example, human rankings of candidate answers can train a reward model;
+the language model is then further trained to produce answers with higher
+predicted reward. This is a later training stage, distinct from learning to
+predict the next token.\footnote{For one example, see Ouyang et al.,
+\href{https://arxiv.org/abs/2203.02155}{``Training language models to
+follow instructions with human feedback''} (2022).}
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[>=Stealth, every node/.style={font=\small},
+    box/.style={draw,rounded corners,align=center,minimum width=28mm,
+                minimum height=12mm}]
+  \node[box] (agent) at (0,0) {agent};
+  \node[box] (env) at (5,0) {environment};
+  \draw[->] (agent.north east) to[bend left=18]
+      node[above,midway]{action} (env.north west);
+  \draw[->] (env.south west) to[bend left=18]
+      node[below,midway]{new situation and reward} (agent.south east);
+\end{tikzpicture}
+\caption{The agent chooses an action; the environment changes and returns
+feedback that informs the next choice.}
+\label{fig:ml-reinforcement}
+\end{figure}
+
+\section{Validity concerns still apply}
+The questions about construct, internal, and external validity from the
+previous chapter apply to learned models too. Do the features and labels
+measure the idea we care about? Does a test set represent the people and
+conditions in which the model will be used? Does a predictive association
+justify a causal claim? A high accuracy score cannot answer these questions
+by itself. In reinforcement learning, we must also ask whether the reward
+really represents the goal, or whether the agent has merely learned to
+maximize a convenient but misleading score.
+
+\section*{Problems}
+\begin{enumerate}
+\item For the six cafeteria activity points, verify both cluster centres
+and derive their Voronoi boundary. Compute the total squared distance to
+the assigned centres, and classify $(5,4)$ by its nearest centre.
+\item Start the two-centre procedure at $(1,2)$ and $(9,8)$. Perform one
+assignment and one update by hand. Explain why each operation cannot
+increase the squared-distance objective, and why that observation alone
+does not prove that every initialisation gives the best partition.
+\item Using the classification confusion matrix, calculate accuracy,
+precision, and recall. If long waits are only 5\% of visits, calculate the
+accuracy and recall of always predicting short. Explain why accuracy alone
+can be misleading.
+\item Would adding the final waiting time as an input make a useful
+arrival-time classifier? Explain. Give one feature available on arrival
+that could plausibly improve the prediction, and one way its measurement
+could vary across days.
+\item A shallow network can approximate many continuous functions, yet a
+deep network may represent a function more compactly. Explain why these
+claims are compatible. Why does adding layers not automatically improve a
+model?
+\item A network predicts cafeteria waiting time. Name one possible input
+feature, one target label, and one way the target could fail to measure the
+idea we actually care about.
+\item Explain why a network with only linear operations cannot represent a
+curved decision boundary, regardless of how many such layers it has.
+\item Suppose training loss continues to fall while performance on held-out
+visits worsens. Give a possible explanation and describe what this suggests
+about using training loss to judge a model.
+\item Divide the sentence ``The animal crossed the road because it was
+frightened'' into plausible tokens. Which earlier words might be useful when
+processing ``it''? Why might attention help, and why does it not ensure a
+correct interpretation?
+\item An LLM gives a fluent but incorrect answer to a factual question.
+Explain how this can happen if it was trained to predict likely next tokens.
+Suggest one way to check the answer.
+\item A learner is shown many labeled digit images and then tested on
+different images. Identify the input, label, training set, and test set.
+What does a high test score suggest, and what does it not guarantee about
+new writers or new devices?
+\item In the maze example, propose one reward and one penalty. Give an
+example of how a poorly chosen reward might lead the agent to behave in a
+way that misses the real goal.
+\end{enumerate}
